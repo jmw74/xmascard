@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>A Christmas scratch card for Jorji and Jalal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    background: #0f3d2e; display: flex; align-items: center; justify-content: center;
+    font-family: ui-rounded, "SF Pro Rounded", -apple-system, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  .card {
+    position: relative; width: min(90vw, 380px, 60vh); aspect-ratio: 3 / 4;
+    border-radius: 24px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  }
+  .message {
+    position: absolute; inset: 0; padding: 28px; text-align: center; color: #7a1022;
+    background: #fff8e7; border: 10px double #c9a227; border-radius: 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  }
+  h1 { font-family: "Snell Roundhand", cursive; font-size: 2.4rem; line-height: 1.15; }
+  .amount { font-size: 4.5rem; font-weight: 800; color: #0f3d2e; }
+  .voucher { font-size: 1.6rem; font-weight: 700; line-height: 1.35; color: #0f3d2e; }
+  .from { font-size: 1.15rem; line-height: 1.5; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; transition: opacity .8s; }
+  canvas.done { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="message">
+    <h1>Merry Christmas!</h1>
+    <p class="voucher">Check your email for a voucher for a private sauna session!</p>
+    <p class="from">Love the Wyllies</p>
+  </div>
+  <canvas aria-label="Scratch me"></canvas>
+</main>
+<script>
+  const canvas = document.querySelector('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const box = canvas.getBoundingClientRect();
+  const scale = window.devicePixelRatio || 1;
+  const W = box.width, H = box.height;
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  ctx.scale(scale, scale);
+
+  // Black cover with a light sprinkle of silver
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  for (let i = 0; i < 220; i++) ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 40px ui-rounded, -apple-system, sans-serif';
+  ctx.fillText('Scratch Me', W / 2, H / 2);
+
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.lineWidth = 48;
+  ctx.lineCap = ctx.lineJoin = 'round';
+
+  let last = null;
+  const point = e => {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  };
+  function scratch(p) {
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x + 0.1, p.y);
+    ctx.stroke();
+    last = p;
+  }
+  function finish() {
+    if (!last) return;
+    last = null;
+    // Once over half is scratched off, clear the rest
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let clear = 0, total = 0;
+    for (let i = 3; i < data.length; i += 64) { total++; if (data[i] === 0) clear++; }
+    if (clear / total > 0.55) canvas.classList.add('done');
+  }
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    last = point(e);
+    scratch(last);
+  });
+  canvas.addEventListener('pointermove', e => { if (last) scratch(point(e)); });
+  canvas.addEventListener('pointerup', finish);
+  canvas.addEventListener('pointercancel', finish);
+</script>
+</body>
+</html>
